@@ -15,6 +15,87 @@ Top-K logit distillation, leading to clear improvements over standard instructio
 
 ---
 
+## Version 2 pipeline (`kd/`)
+
+A rewrite of the original notebooks, built so that every reported gain can be defended:
+same evaluation code for all models, model selection on a held-out dev split, paired
+significance tests on the test set.
+
+### What changed and why
+
+| Area | v1 (notebooks) | v2 (`kd/`) |
+|---|---|---|
+| Baselines | Base / Instruct numbers taken from the Qwen report | Re-measured with the same harness as the students (`kd.evaluate`) |
+| Model selection | Test set | Dev split: 500 questions held out from GSM8K train |
+| Significance | None | Paired bootstrap CI + exact McNemar test (`kd.compare`) |
+| End of answer | `<|im_end|>` not trained → model repeats `#### n` | End-of-turn token is supervised |
+| Prompt/answer boundary | String concat merged `\n` + `\n` into one token not seen at inference | Prompt and answer tokenized separately |
+| Answer parsing | Fell back to the last number in the text | No fallback: an answer must be stated with `####` |
+| Decoding | HF defaults from Qwen's generation config (repetition penalty 1.1) | Plain greedy / plain sampling everywhere |
+| Teacher data | T = 0.2, 6 samples, keep the single *shortest* correct one | T = 0.8, 16 samples, keep up to 4 *distinct* correct ones; reference solution when the teacher fails |
+| White-box KD | Offline top-10 logits on teacher text (near one-hot targets) | Full-vocabulary KD with the teacher online; on-policy (student-generated text) or offline |
+| Optional RL | — | GRPO with a correctness reward, reported as a separate row |
+
+### Layout
+
+```
+kd/common.py         prompt, answer parsing, data splits, tokenization with label masking
+kd/generation.py     batched generation (vLLM if installed, else transformers)
+kd/generate_data.py  Stage 0: sample and verify teacher solutions (resumable)
+kd/sft.py            Stage 1: SFT on teacher solutions
+kd/losses.py         forward KL / reverse KL / generalized JSD over the full vocabulary
+kd/distill.py        Stage 2: GKD-style distillation, --lambda_onpolicy in [0, 1]
+kd/grpo.py           Stage 3 (optional): GRPO with a verifiable reward
+kd/evaluate.py       one evaluation protocol for every model; per-question predictions
+kd/compare.py        accuracy CIs, paired bootstrap, McNemar
+tests/               unit tests (pytest -q tests)
+run_pipeline_colab.ipynb   the full experiment, cell by cell
+```
+
+### Running on Colab
+
+Open `run_pipeline_colab.ipynb` on an A100 runtime and run it top to bottom; it skips steps
+whose outputs already exist on Google Drive. Step-by-step guide (Vietnamese):
+[HUONG_DAN_COLAB.md](HUONG_DAN_COLAB.md).
+
+### Quick start
+
+```bash
+pip install -r requirements.txt vllm
+python -m pytest -q tests
+
+python -m kd.evaluate --model Qwen/Qwen2.5-0.5B-Instruct --split test --out results/instruct_test
+python -m kd.generate_data --teacher Qwen/Qwen2.5-7B-Instruct --out data/teacher7b.jsonl --fallback_gold
+python -m kd.sft --data data/teacher7b.jsonl --out ckpt/sft
+python -m kd.distill --student ckpt/sft --data data/teacher7b.jsonl --out ckpt/kd_onpolicy --lambda_onpolicy 1
+python -m kd.evaluate --model ckpt/kd_onpolicy/best --split test --out results/kd_onpolicy_test
+python -m kd.compare results/instruct_test.jsonl results/kd_onpolicy_test.jsonl
+```
+
+Hardware: an A100 (40/80 GB) runs everything with the 7B teacher in bf16. On 16 GB GPUs
+use `--load_in_4bit` / `--teacher_4bit` (lower teacher quality; say so when reporting).
+GPUs without bf16 (T4, P100) fall back to fp16 with loss scaling automatically.
+
+Known harmless warning: transformers 4.57 prints "tokenizer ... with an incorrect regex
+pattern ... fix_mistral_regex" when loading a saved checkpoint. For these Qwen2.5
+checkpoints the tokenization was checked to be identical to the original tokenizer.
+
+### Experiment plan (v2 results, GSM8K test, 0-shot greedy, same harness)
+
+| # | Model | What it isolates | Accuracy | Δ vs previous row (95% CI, McNemar p) |
+|---|---|---|---|---|
+| B0 | Qwen2.5-0.5B-Instruct | starting point | | |
+| B1 | + SFT, 1 solution / question | v1 data recipe with the bugs fixed | | |
+| B2 | + SFT, ≤ 4 diverse solutions | teacher-data diversity | | |
+| B3 | B2 + offline full-vocab KD | white-box KD on teacher text | | |
+| B4 | B2 + on-policy KD | white-box KD on student text | | |
+| B5 | B4 + GRPO (optional) | RL on top of distillation | | |
+| — | Qwen2.5-7B-Instruct (teacher) | upper reference | | |
+
+Majority voting (maj@8) goes in a separate table.
+
+---
+
 ## Objectives
 - Compress a large reasoning-capable LLM into a smaller student model
 - Preserve structured, multi-step mathematical reasoning
@@ -83,7 +164,11 @@ Evaluation is performed using greedy decoding on the GSM8K test set.
 
 ---
 
-## Results
+## Results (v1)
+
+> Caveat: the Base and Instruction rows are the numbers reported by the Qwen team, not
+> re-measured with this project's prompt and parser, so the gap to the distilled model is
+> not a controlled comparison. v2 re-measures every row with one harness (see above).
 
 | Model                         | GSM8K Accuracy |
 |------------------------------|---------------|

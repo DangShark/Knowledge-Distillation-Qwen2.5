@@ -1,0 +1,14 @@
+# Versions the pipeline was tested with. torch is not pinned:
+# use the one the machine (Colab) or vLLM provides.
+transformers==4.57.6
+trl==0.24.0
+accelerate==1.16.0
+datasets==5.0.1
+bitsandbytes==0.50.2
+tokenizers==0.22.2
+numpy
+tqdm
+pytest
+# Optional, strongly recommended on GPU (10-20x faster sampling and evaluation);
+# installed separately by run_pipeline_colab.ipynb:
+# vllm
