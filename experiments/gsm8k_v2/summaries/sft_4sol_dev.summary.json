@@ -1,0 +1,14 @@
+{
+  "model": "ckpt/sft_4sol",
+  "split": "dev",
+  "n": 500,
+  "n_shot": 0,
+  "num_samples": 1,
+  "temperature": 0.0,
+  "max_new_tokens": 512,
+  "accuracy": 0.666,
+  "accuracy_lenient": 0.668,
+  "no_answer_rate": 0.038,
+  "hit_max_tokens_rate": 0.032,
+  "avg_completion_tokens": 289.636
+}

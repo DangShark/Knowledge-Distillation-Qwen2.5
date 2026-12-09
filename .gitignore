@@ -5,3 +5,15 @@ data/
 ckpt/
 results/
 dist/
+
+# local run outputs and downloaded models (paper artefacts live in experiments/)
+vast_out/
+# third-party paper used for reference only (cited, not redistributed)
+2412.15115v2.pdf
+# LaTeX build files (the built PDF is copied to Knowledge_Distillation_LLM.pdf)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/main.pdf

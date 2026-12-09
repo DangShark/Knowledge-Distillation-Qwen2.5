@@ -1,0 +1,14 @@
+{
+  "model": "ckpt/kd_offline/best",
+  "split": "test",
+  "n": 1319,
+  "n_shot": 0,
+  "num_samples": 1,
+  "temperature": 0.0,
+  "max_new_tokens": 512,
+  "accuracy": 0.5504169825625473,
+  "accuracy_lenient": 0.5519332827899924,
+  "no_answer_rate": 0.037149355572403335,
+  "hit_max_tokens_rate": 0.03866565579984837,
+  "avg_completion_tokens": 303.72327520849126
+}

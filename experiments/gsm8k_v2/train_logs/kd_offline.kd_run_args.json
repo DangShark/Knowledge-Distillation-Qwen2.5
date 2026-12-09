@@ -1,0 +1,28 @@
+{
+  "student": "ckpt/sft_4sol",
+  "teacher": "Qwen/Qwen2.5-7B-Instruct",
+  "data": [
+    "data/teacher7b.jsonl"
+  ],
+  "out": "ckpt/kd_offline",
+  "lambda_onpolicy": 0.0,
+  "divergence": "fkl",
+  "beta": 0.5,
+  "kd_temperature": 1.0,
+  "sft_weight": 0.0,
+  "gen_temperature": 1.0,
+  "max_new_tokens": 400,
+  "gen_batch_size": 64,
+  "max_len": 1024,
+  "batch_size": 8,
+  "grad_accum": 4,
+  "lr": 5e-06,
+  "warmup_steps": 20,
+  "max_steps": 500,
+  "eval_every": 100,
+  "eval_limit": 500,
+  "teacher_4bit": false,
+  "gradient_checkpointing": false,
+  "precision": "auto",
+  "seed": 42
+}

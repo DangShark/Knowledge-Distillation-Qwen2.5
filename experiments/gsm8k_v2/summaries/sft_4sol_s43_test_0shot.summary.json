@@ -1,0 +1,14 @@
+{
+  "model": "ckpt/sft_4sol_s43",
+  "split": "test",
+  "n": 1319,
+  "n_shot": 0,
+  "num_samples": 1,
+  "temperature": 0.0,
+  "max_new_tokens": 512,
+  "accuracy": 0.5519332827899924,
+  "accuracy_lenient": 0.5534495830174374,
+  "no_answer_rate": 0.032600454890068235,
+  "hit_max_tokens_rate": 0.029567854435178165,
+  "avg_completion_tokens": 300.17664897649735
+}

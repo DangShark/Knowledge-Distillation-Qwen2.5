@@ -1,0 +1,623 @@
+{
+ "macros": {
+  "nTest": "1319",
+  "instructS": "40.2",
+  "instructSlo": "37.6",
+  "instructShi": "42.9",
+  "instructL": "48.1",
+  "instructLlo": "45.4",
+  "instructLhi": "50.8",
+  "instructNoAns": "21.0",
+  "instructHitMax": "3.7",
+  "instructLen": "296",
+  "instructfewS": "38.9",
+  "instructfewSlo": "36.3",
+  "instructfewShi": "41.6",
+  "instructfewL": "40.7",
+  "instructfewLlo": "38.1",
+  "instructfewLhi": "43.4",
+  "instructfewNoAns": "6.5",
+  "instructfewHitMax": "2.0",
+  "instructfewLen": "110",
+  "sftoneS": "52.1",
+  "sftoneSlo": "49.4",
+  "sftoneShi": "54.8",
+  "sftoneL": "52.1",
+  "sftoneLlo": "49.4",
+  "sftoneLhi": "54.8",
+  "sftoneNoAns": "4.9",
+  "sftoneHitMax": "4.7",
+  "sftoneLen": "307",
+  "sftfourS": "55.0",
+  "sftfourSlo": "52.3",
+  "sftfourShi": "57.7",
+  "sftfourL": "55.1",
+  "sftfourLlo": "52.4",
+  "sftfourLhi": "57.8",
+  "sftfourNoAns": "3.8",
+  "sftfourHitMax": "3.7",
+  "sftfourLen": "303",
+  "sftfourBS": "55.2",
+  "sftfourBSlo": "52.5",
+  "sftfourBShi": "57.9",
+  "sftfourBL": "55.3",
+  "sftfourBLlo": "52.7",
+  "sftfourBLhi": "58.0",
+  "sftfourBNoAns": "3.3",
+  "sftfourBHitMax": "3.0",
+  "sftfourBLen": "300",
+  "kdoffS": "55.0",
+  "kdoffSlo": "52.3",
+  "kdoffShi": "57.7",
+  "kdoffL": "55.2",
+  "kdoffLlo": "52.5",
+  "kdoffLhi": "57.9",
+  "kdoffNoAns": "3.7",
+  "kdoffHitMax": "3.9",
+  "kdoffLen": "304",
+  "kdonS": "57.6",
+  "kdonSlo": "54.9",
+  "kdonShi": "60.3",
+  "kdonL": "57.8",
+  "kdonLlo": "55.1",
+  "kdonLhi": "60.4",
+  "kdonNoAns": "5.8",
+  "kdonHitMax": "6.3",
+  "kdonLen": "315",
+  "kdonBS": "55.0",
+  "kdonBSlo": "52.3",
+  "kdonBShi": "57.6",
+  "kdonBL": "55.3",
+  "kdonBLlo": "52.7",
+  "kdonBLhi": "58.0",
+  "kdonBNoAns": "5.1",
+  "kdonBHitMax": "5.2",
+  "kdonBLen": "312",
+  "teacherS": "89.2",
+  "teacherSlo": "87.4",
+  "teacherShi": "90.7",
+  "teacherL": "89.5",
+  "teacherLlo": "87.8",
+  "teacherLhi": "91.1",
+  "teacherNoAns": "3.0",
+  "teacherHitMax": "2.9",
+  "teacherLen": "301",
+  "sftfourMeanS": "55.1",
+  "sftfourMeanL": "55.2",
+  "kdonMeanS": "56.3",
+  "kdonMeanL": "56.6",
+  "cInstSftoneDiff": "+11.9",
+  "cInstSftoneLo": "+9.0",
+  "cInstSftoneHi": "+14.8",
+  "cInstSftoneP": "1.8\\times10^{-15}",
+  "cInstSftoneWin": "276",
+  "cInstSftoneLose": "119",
+  "cInstSftoneLDiff": "+4.0",
+  "cInstSftoneLLo": "+1.4",
+  "cInstSftoneLHi": "+6.7",
+  "cInstSftoneLP": "4.0\\times10^{-3}",
+  "cInstSftoneLWin": "190",
+  "cInstSftoneLLose": "137",
+  "cInstSftfourDiff": "+14.9",
+  "cInstSftfourLo": "+12.0",
+  "cInstSftfourHi": "+17.7",
+  "cInstSftfourP": "1.7\\times10^{-23}",
+  "cInstSftfourWin": "297",
+  "cInstSftfourLose": "101",
+  "cInstSftfourLDiff": "+7.1",
+  "cInstSftfourLLo": "+4.3",
+  "cInstSftfourLHi": "+9.7",
+  "cInstSftfourLP": "5.0\\times10^{-7}",
+  "cInstSftfourLWin": "216",
+  "cInstSftfourLLose": "123",
+  "cInstSftfourBDiff": "+15.0",
+  "cInstSftfourBLo": "+12.1",
+  "cInstSftfourBHi": "+17.8",
+  "cInstSftfourBP": "7.7\\times10^{-24}",
+  "cInstSftfourBWin": "299",
+  "cInstSftfourBLose": "101",
+  "cInstSftfourBLDiff": "+7.3",
+  "cInstSftfourBLLo": "+4.5",
+  "cInstSftfourBLHi": "+9.9",
+  "cInstSftfourBLP": "1.5\\times10^{-7}",
+  "cInstSftfourBLWin": "214",
+  "cInstSftfourBLLose": "118",
+  "cInstKdonDiff": "+17.4",
+  "cInstKdonLo": "+14.6",
+  "cInstKdonHi": "+20.2",
+  "cInstKdonP": "5.4\\times10^{-31}",
+  "cInstKdonWin": "322",
+  "cInstKdonLose": "92",
+  "cInstKdonLDiff": "+9.7",
+  "cInstKdonLLo": "+7.0",
+  "cInstKdonLHi": "+12.4",
+  "cInstKdonLP": "3.7\\times10^{-12}",
+  "cInstKdonLWin": "235",
+  "cInstKdonLLose": "107",
+  "cInstKdonBDiff": "+14.8",
+  "cInstKdonBLo": "+11.8",
+  "cInstKdonBHi": "+17.7",
+  "cInstKdonBP": "7.3\\times10^{-22}",
+  "cInstKdonBWin": "309",
+  "cInstKdonBLose": "114",
+  "cInstKdonBLDiff": "+7.3",
+  "cInstKdonBLLo": "+4.5",
+  "cInstKdonBLHi": "+10.1",
+  "cInstKdonBLP": "8.4\\times10^{-7}",
+  "cInstKdonBLWin": "236",
+  "cInstKdonBLLose": "140",
+  "cSftoneSftfourDiff": "+3.0",
+  "cSftoneSftfourLo": "+0.5",
+  "cSftoneSftfourHi": "+5.5",
+  "cSftoneSftfourP": "0.023",
+  "cSftoneSftfourWin": "160",
+  "cSftoneSftfourLose": "121",
+  "cSftoneSftfourLDiff": "+3.0",
+  "cSftoneSftfourLLo": "+0.5",
+  "cSftoneSftfourLHi": "+5.5",
+  "cSftoneSftfourLP": "0.020",
+  "cSftoneSftfourLWin": "161",
+  "cSftoneSftfourLLose": "121",
+  "cSftfourKdoffDiff": "+0.0",
+  "cSftfourKdoffLo": "-2.4",
+  "cSftfourKdoffHi": "+2.4",
+  "cSftfourKdoffP": "1.00",
+  "cSftfourKdoffWin": "128",
+  "cSftfourKdoffLose": "128",
+  "cSftfourKdoffLDiff": "+0.1",
+  "cSftfourKdoffLLo": "-2.4",
+  "cSftfourKdoffLHi": "+2.5",
+  "cSftfourKdoffLP": "1.00",
+  "cSftfourKdoffLWin": "130",
+  "cSftfourKdoffLLose": "129",
+  "cSftfourKdonDiff": "+2.6",
+  "cSftfourKdonLo": "+0.1",
+  "cSftfourKdonHi": "+5.1",
+  "cSftfourKdonP": "0.046",
+  "cSftfourKdonWin": "154",
+  "cSftfourKdonLose": "120",
+  "cSftfourKdonLDiff": "+2.7",
+  "cSftfourKdonLLo": "+0.2",
+  "cSftfourKdonLHi": "+5.2",
+  "cSftfourKdonLP": "0.040",
+  "cSftfourKdonLWin": "155",
+  "cSftfourKdonLLose": "120",
+  "cSftfourBKdonBDiff": "-0.2",
+  "cSftfourBKdonBLo": "-2.7",
+  "cSftfourBKdonBHi": "+2.3",
+  "cSftfourBKdonBP": "0.91",
+  "cSftfourBKdonBWin": "141",
+  "cSftfourBKdonBLose": "144",
+  "cSftfourBKdonBLDiff": "+0.0",
+  "cSftfourBKdonBLLo": "-2.5",
+  "cSftfourBKdonBLHi": "+2.5",
+  "cSftfourBKdonBLP": "1.00",
+  "cSftfourBKdonBLWin": "143",
+  "cSftfourBKdonBLLose": "143",
+  "cKdoffKdonDiff": "+2.6",
+  "cKdoffKdonLo": "+0.2",
+  "cKdoffKdonHi": "+4.9",
+  "cKdoffKdonP": "0.034",
+  "cKdoffKdonWin": "139",
+  "cKdoffKdonLose": "105",
+  "cKdoffKdonLDiff": "+2.6",
+  "cKdoffKdonLLo": "+0.2",
+  "cKdoffKdonLHi": "+5.0",
+  "cKdoffKdonLP": "0.035",
+  "cKdoffKdonLWin": "140",
+  "cKdoffKdonLLose": "106",
+  "cSeedSftDiff": "+0.2",
+  "cSeedSftLo": "-1.9",
+  "cSeedSftHi": "+2.2",
+  "cSeedSftP": "0.94",
+  "cSeedSftWin": "99",
+  "cSeedSftLose": "97",
+  "cSeedSftLDiff": "+0.2",
+  "cSeedSftLLo": "-1.8",
+  "cSeedSftLHi": "+2.4",
+  "cSeedSftLP": "0.89",
+  "cSeedSftLWin": "100",
+  "cSeedSftLLose": "97",
+  "cSeedKdDiff": "-2.7",
+  "cSeedKdLo": "-5.0",
+  "cSeedKdHi": "-0.4",
+  "cSeedKdP": "0.031",
+  "cSeedKdWin": "107",
+  "cSeedKdLose": "142",
+  "cSeedKdLDiff": "-2.4",
+  "cSeedKdLLo": "-4.8",
+  "cSeedKdLHi": "-0.1",
+  "cSeedKdLP": "0.050",
+  "cSeedKdLWin": "109",
+  "cSeedKdLLose": "141",
+  "gapClosedS": "30",
+  "gapClosedL": "17",
+  "instructNoAnsCount": "277",
+  "instructNoAnsRight": "104",
+  "nTeacherRight": "1176",
+  "nTeacherWrong": "143",
+  "instructOnTR": "43.5",
+  "instructOnTW": "12.6",
+  "sftfourOnTR": "60.0",
+  "sftfourOnTW": "14.0",
+  "sftfourBOnTR": "60.2",
+  "sftfourBOnTW": "14.0",
+  "kdonOnTR": "63.1",
+  "kdonOnTW": "12.6",
+  "kdonBOnTR": "60.3",
+  "kdonBOnTW": "11.2",
+  "kdoffOnTR": "60.0",
+  "kdoffOnTW": "14.0",
+  "sftoneOnTR": "57.0",
+  "sftoneOnTW": "11.9",
+  "sftfourMeanOnTR": "60.1",
+  "sftfourMeanOnTW": "14.0",
+  "kdonMeanOnTR": "61.7",
+  "kdonMeanOnTW": "11.9",
+  "instructDev": "54.4",
+  "sftoneDev": "65.0",
+  "sftfourDev": "66.6",
+  "majEight": "65.5",
+  "passEight": "79.3",
+  "sampleOne": "56.2",
+  "tdQuestions": "6,973",
+  "tdTeacher": "6,828",
+  "tdGold": "145",
+  "tdSolutions": "27,086",
+  "tdFour": "6,652",
+  "tdSecond": "494",
+  "tdSecondPct": "7.1",
+  "tdPass": "93.2",
+  "tdPassOne": "83.0",
+  "minuteskdoffline": "26",
+  "genAccFirstA": "69.4",
+  "genAccLastA": "74.4",
+  "minuteskdonpolicy": "112",
+  "genAccFirstB": "69.2",
+  "genAccLastB": "71.0",
+  "minuteskdonpolicyB": "112",
+  "devCurveMin": "65.2",
+  "devCurveMax": "67.8",
+  "devNoise": "4.1",
+  "repbaseSmall": "41.6",
+  "repinstructSmall": "49.6",
+  "repbaseBig": "85.4",
+  "repinstructBig": "91.6"
+ },
+ "values": {
+  "instruct.strict": 0.40181956027293403,
+  "instruct.strict.ci": [
+   0.37568308343685036,
+   0.4285262791958336
+  ],
+  "instruct.lenient": 0.4806671721000758,
+  "instruct.lenient.ci": [
+   0.45379878055323275,
+   0.5076478506987628
+  ],
+  "instructfew.strict": 0.3889310083396513,
+  "instructfew.strict.ci": [
+   0.3629801578124019,
+   0.4155269589882793
+  ],
+  "instructfew.lenient": 0.4071266110689917,
+  "instructfew.lenient.ci": [
+   0.38091922071532935,
+   0.4338734196128853
+  ],
+  "sftone.strict": 0.5208491281273692,
+  "sftone.strict.ci": [
+   0.4938673225814592,
+   0.5477098397938396
+  ],
+  "sftone.lenient": 0.5208491281273692,
+  "sftone.lenient.ci": [
+   0.4938673225814592,
+   0.5477098397938396
+  ],
+  "sftfour.strict": 0.5504169825625473,
+  "sftfour.strict.ci": [
+   0.5234628731529657,
+   0.5770782649545748
+  ],
+  "sftfour.lenient": 0.5511751326762699,
+  "sftfour.lenient.ci": [
+   0.5242229816301145,
+   0.5778300532910734
+  ],
+  "sftfourB.strict": 0.5519332827899924,
+  "sftfourB.strict.ci": [
+   0.5249831528581642,
+   0.5785817788766708
+  ],
+  "sftfourB.lenient": 0.5534495830174374,
+  "sftfourB.lenient.ci": [
+   0.5265036836860993,
+   0.58008504167603
+  ],
+  "kdoff.strict": 0.5504169825625473,
+  "kdoff.strict.ci": [
+   0.5234628731529657,
+   0.5770782649545748
+  ],
+  "kdoff.lenient": 0.5519332827899924,
+  "kdoff.lenient.ci": [
+   0.5249831528581642,
+   0.5785817788766708
+  ],
+  "kdon.strict": 0.576194086429113,
+  "kdon.strict.ci": [
+   0.5493419638308077,
+   0.6026036659407386
+  ],
+  "kdon.lenient": 0.577710386656558,
+  "kdon.lenient.ci": [
+   0.5508665507764375,
+   0.6041028726224033
+  ],
+  "kdonB.strict": 0.5496588324488249,
+  "kdonB.strict.ci": [
+   0.5227028273975091,
+   0.5763264138963843
+  ],
+  "kdonB.lenient": 0.5534495830174374,
+  "kdonB.lenient.ci": [
+   0.5265036836860993,
+   0.58008504167603
+  ],
+  "teacher.strict": 0.8915845337376801,
+  "teacher.strict.ci": [
+   0.8736543982412267,
+   0.9072403060075661
+  ],
+  "teacher.lenient": 0.8953752843062927,
+  "teacher.lenient.ci": [
+   0.8776933352267594,
+   0.9107608530902697
+  ],
+  "sftfourMean.strict": 0.5511751326762699,
+  "sftfourMean.lenient": 0.5523123578468536,
+  "kdonMean.strict": 0.5629264594389689,
+  "kdonMean.lenient": 0.5655799848369978,
+  "cInstSftone": {
+   "diff": 0.11902956785443518,
+   "ci": [
+    0.09021986353297953,
+    0.14783927217589082
+   ],
+   "p": 1.780988729631563e-15,
+   "win": 276,
+   "lose": 119
+  },
+  "cInstSftoneL": {
+   "diff": 0.0401819560272934,
+   "ci": [
+    0.013646702047005308,
+    0.0667172100075815
+   ],
+   "p": 0.003964388589119047,
+   "win": 190,
+   "lose": 137
+  },
+  "cInstSftfour": {
+   "diff": 0.14859742228961334,
+   "ci": [
+    0.1197877179681577,
+    0.17664897649734648
+   ],
+   "p": 1.7363304468260583e-23,
+   "win": 297,
+   "lose": 101
+  },
+  "cInstSftfourL": {
+   "diff": 0.07050796057619409,
+   "ci": [
+    0.043214556482183475,
+    0.09704321455648218
+   ],
+   "p": 4.981924915792206e-07,
+   "win": 216,
+   "lose": 123
+  },
+  "cInstSftfourB": {
+   "diff": 0.15011372251705837,
+   "ci": [
+    0.12054586808188021,
+    0.17816527672479152
+   ],
+   "p": 7.7493851683817e-24,
+   "win": 299,
+   "lose": 101
+  },
+  "cInstSftfourBL": {
+   "diff": 0.07278241091736164,
+   "ci": [
+    0.045489006823351025,
+    0.09931766489764973
+   ],
+   "p": 1.5282208957307803e-07,
+   "win": 214,
+   "lose": 118
+  },
+  "cInstKdon": {
+   "diff": 0.17437452615617893,
+   "ci": [
+    0.14556482183472327,
+    0.20242608036391205
+   ],
+   "p": 5.401338228447488e-31,
+   "win": 322,
+   "lose": 92
+  },
+  "cInstKdonL": {
+   "diff": 0.09704321455648218,
+   "ci": [
+    0.06974981046247157,
+    0.12357846853677028
+   ],
+   "p": 3.6853112526309975e-12,
+   "win": 235,
+   "lose": 107
+  },
+  "cInstKdonB": {
+   "diff": 0.14783927217589082,
+   "ci": [
+    0.11827141774071266,
+    0.177407126611069
+   ],
+   "p": 7.255854818377321e-22,
+   "win": 309,
+   "lose": 114
+  },
+  "cInstKdonBL": {
+   "diff": 0.07278241091736164,
+   "ci": [
+    0.04473085670962851,
+    0.10083396512509477
+   ],
+   "p": 8.443662043049072e-07,
+   "win": 236,
+   "lose": 140
+  },
+  "cSftoneSftfour": {
+   "diff": 0.029567854435178165,
+   "ci": [
+    0.004548900682335102,
+    0.05458680818802123
+   ],
+   "p": 0.023226470695422118,
+   "win": 160,
+   "lose": 121
+  },
+  "cSftoneSftfourL": {
+   "diff": 0.030326004548900682,
+   "ci": [
+    0.00530705079605762,
+    0.05534495830174375
+   ],
+   "p": 0.020047883517782996,
+   "win": 161,
+   "lose": 121
+  },
+  "cSftfourKdoff": {
+   "diff": 0.0,
+   "ci": [
+    -0.024260803639120546,
+    0.024260803639120546
+   ],
+   "p": 1.0,
+   "win": 128,
+   "lose": 128
+  },
+  "cSftfourKdoffL": {
+   "diff": 0.000758150113722517,
+   "ci": [
+    -0.02350265352539803,
+    0.025018953752843062
+   ],
+   "p": 1.0,
+   "win": 130,
+   "lose": 129
+  },
+  "cSftfourKdon": {
+   "diff": 0.02577710386656558,
+   "ci": [
+    0.000758150113722517,
+    0.05079605761940864
+   ],
+   "p": 0.04599777226248019,
+   "win": 154,
+   "lose": 120
+  },
+  "cSftfourKdonL": {
+   "diff": 0.026535253980288095,
+   "ci": [
+    0.001516300227445034,
+    0.05155420773313116
+   ],
+   "p": 0.0401428017178205,
+   "win": 155,
+   "lose": 120
+  },
+  "cSftfourBKdonB": {
+   "diff": -0.002274450341167551,
+   "ci": [
+    -0.027293404094010616,
+    0.022744503411675512
+   ],
+   "p": 0.9057226398665426,
+   "win": 141,
+   "lose": 144
+  },
+  "cSftfourBKdonBL": {
+   "diff": 0.0,
+   "ci": [
+    -0.025018953752843062,
+    0.025018953752843062
+   ],
+   "p": 1.0,
+   "win": 143,
+   "lose": 143
+  },
+  "cKdoffKdon": {
+   "diff": 0.02577710386656558,
+   "ci": [
+    0.002274450341167551,
+    0.04927975739196361
+   ],
+   "p": 0.03441962468831581,
+   "win": 139,
+   "lose": 105
+  },
+  "cKdoffKdonL": {
+   "diff": 0.02577710386656558,
+   "ci": [
+    0.002274450341167551,
+    0.050037907505686124
+   ],
+   "p": 0.03516450986994604,
+   "win": 140,
+   "lose": 106
+  },
+  "cSeedSft": {
+   "diff": 0.001516300227445034,
+   "ci": [
+    -0.018953752843062926,
+    0.021986353297952996
+   ],
+   "p": 0.9430808925651977,
+   "win": 99,
+   "lose": 97
+  },
+  "cSeedSftL": {
+   "diff": 0.002274450341167551,
+   "ci": [
+    -0.01819560272934041,
+    0.02350265352539803
+   ],
+   "p": 0.8867367256095349,
+   "win": 100,
+   "lose": 97
+  },
+  "cSeedKd": {
+   "diff": -0.026535253980288095,
+   "ci": [
+    -0.050037907505686124,
+    -0.0037907505686125853
+   ],
+   "p": 0.030981959063000122,
+   "win": 107,
+   "lose": 142
+  },
+  "cSeedKdL": {
+   "diff": -0.024260803639120546,
+   "ci": [
+    -0.047763457164518575,
+    -0.000758150113722517
+   ],
+   "p": 0.049706787790206916,
+   "win": 109,
+   "lose": 141
+  }
+ }
+}

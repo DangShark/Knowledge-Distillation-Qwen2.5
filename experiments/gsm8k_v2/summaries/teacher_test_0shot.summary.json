@@ -1,0 +1,14 @@
+{
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "split": "test",
+  "n": 1319,
+  "n_shot": 0,
+  "num_samples": 1,
+  "temperature": 0.0,
+  "max_new_tokens": 512,
+  "accuracy": 0.8915845337376801,
+  "accuracy_lenient": 0.8953752843062927,
+  "no_answer_rate": 0.030326004548900682,
+  "hit_max_tokens_rate": 0.02880970432145565,
+  "avg_completion_tokens": 300.7771038665656
+}

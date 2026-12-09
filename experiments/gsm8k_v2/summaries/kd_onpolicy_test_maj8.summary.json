@@ -1,0 +1,17 @@
+{
+  "model": "ckpt/kd_onpolicy/best",
+  "split": "test",
+  "n": 1319,
+  "n_shot": 0,
+  "num_samples": 8,
+  "temperature": 0.7,
+  "max_new_tokens": 512,
+  "accuracy": 0.6550416982562547,
+  "accuracy_lenient": 0.6527672479150872,
+  "no_answer_rate": 0.06444275966641395,
+  "hit_max_tokens_rate": 0.06586429112964368,
+  "avg_completion_tokens": 318.36068991660346,
+  "maj@8": 0.6550416982562547,
+  "pass@8": 0.7930250189537529,
+  "sample@1": 0.5617892342683851
+}

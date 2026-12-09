@@ -1,0 +1,458 @@
+\documentclass[10pt]{article}
+% Layout modelled on the NeurIPS preprint style (letter paper, 5.5in x 9in text block).
+\usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in,headheight=12pt,headsep=25pt,footskip=30pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{leftmargin=1.5em,itemsep=1pt,topsep=3pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\renewcommand{\floatpagefraction}{0.8}
+
+\input{generated/numbers.tex}
+\newcommand{\ci}[2]{{\scriptsize[#1,\,#2]}}
+
+\title{Distilling Qwen2.5-7B-Instruct into Qwen2.5-0.5B-Instruct on GSM8K:\\ A Controlled Study of What Transfers}
+\author{Bui Hai Dang}
+
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \vbox{\hsize\textwidth\linewidth\hsize
+    \hrule height 4pt \vskip 0.25in
+    \centering{\LARGE\bfseries\@title\par}
+    \vskip 0.24in \hrule height 1pt \vskip 0.3in
+    {\bfseries Bui Hai Dang}\\
+    Vietnam National University\\
+    University of Engineering and Technology\\
+    Institute for Artificial Intelligence\\
+    \texttt{23020356@vnu.edu.vn}
+    \vskip 0.3in}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-2.0ex plus -0.5ex minus -.2ex}{1.5ex plus 0.3ex minus .2ex}{\large\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{-1.8ex plus -0.5ex minus -.2ex}{0.8ex plus .2ex}{\normalsize\bfseries}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{1.2ex plus 0.5ex minus .2ex}{-1em}{\normalsize\bfseries}}
+\makeatother
+\renewenvironment{abstract}{\centerline{\large\bfseries Abstract}\vspace{0.5ex}\begin{quote}}{\end{quote}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We distill Qwen2.5-7B-Instruct (teacher) into Qwen2.5-0.5B-Instruct (student) on GSM8K and ask which
+parts of a standard reasoning-distillation recipe actually move accuracy. Every model, including the
+off-the-shelf student and the teacher, is evaluated with one prompt, one answer parser and greedy
+decoding; checkpoints are selected on a dev split held out from the training set; and every claimed
+difference is tested with a paired bootstrap and an exact McNemar test on the \nTest{} test questions.
+Supervised fine-tuning (SFT) on verified teacher chain-of-thought raises strict accuracy (an answer
+must be stated after \texttt{\#\#\#\#}) from \instructS\% to \sftfourMeanS\% (mean of two seeds;
+$\cInstSftfourDiff$ points for seed~42, $p=\cInstSftfourP$), and lenient accuracy (last number in the
+output) from \instructL\% to \sftfourMeanL\% ($\cInstSftfourLDiff$, $p=\cInstSftfourLP$), so the gain
+is not only the student learning the answer format. Four distinct solutions per question beat one
+($\cSftoneSftfourDiff$, $p=\cSftoneSftfourP$). Full-vocabulary logit distillation on teacher-written
+text adds nothing on top of SFT ($\cSftfourKdoffDiff$). On-policy distillation, where the teacher
+scores the student's own samples, helps for one seed ($\cSftfourKdonDiff$, $p=\cSftfourKdonP$) and not
+for the other ($\cSftfourBKdonBDiff$), so we report it as inconclusive at our budget. The gains are
+confined to questions the teacher can solve: on the \nTeacherWrong{} test questions the teacher gets
+wrong, the student stays at about \instructOnTW\%. With majority voting over eight samples the best
+student reaches \majEight\%.
+\end{abstract}
+
+\section{Introduction}
+
+Small language models are cheap to serve but weak at multi-step arithmetic reasoning. Knowledge
+distillation (KD) \citep{hinton2015distilling} is the standard way to move some of a large model's
+ability into a small one, and for reasoning tasks it usually takes two forms: training the student on
+chain-of-thought (CoT) solutions written by the teacher \citep{ho2023large,magister2023teaching}
+(black-box KD), and matching the teacher's token distributions \citep{kim2016sequence,gu2024minillm,
+agarwal2024onpolicy} (white-box KD).
+
+Reported gains from such pipelines are often hard to interpret. Baselines are frequently copied from
+model reports that use a different prompt, a different number of in-context examples and a different
+answer parser; hyper-parameters are tuned on the test set; and differences of two or three points are
+reported on a benchmark where a single run's 95\% confidence interval is about $\pm2.7$ points. This
+study is built to avoid those problems, and its contributions are the following.
+
+\begin{itemize}
+  \item \textbf{One harness for every model.} The student, the teacher and every distilled
+  checkpoint are evaluated with the same prompt, parser and decoding. We report a strict metric
+  (the answer must follow \texttt{\#\#\#\#}) and a lenient one (last number in the output), which
+  separates learning the output format from solving more problems.
+  \item \textbf{Held-out selection and paired tests.} All choices are made on 500 questions held out
+  from the GSM8K training split; the test set is used once per model, and differences are tested
+  with paired statistics. Two seeds are run for the main configurations.
+  \item \textbf{Findings.} SFT on verified teacher CoT gives a large and significant gain
+  (\S\ref{sec:sft}); more distinct solutions per question help (\S\ref{sec:nsol}); offline
+  full-vocabulary KD adds nothing (\S\ref{sec:offline}); on-policy KD is not reliably better than SFT
+  at our budget (\S\ref{sec:onpolicy}); and the student does not learn to solve questions the teacher
+  cannot (\S\ref{sec:where}).
+\end{itemize}
+
+\section{Related Work}
+
+\paragraph{Knowledge distillation for language models.}
+KD trains a student to match a teacher's output distribution \citep{hinton2015distilling}.
+\citet{kim2016sequence} extended it to sequence generation with word-level and sequence-level
+variants. For large language models, MiniLLM \citep{gu2024minillm} argues for the reverse KL, which is
+mode-seeking, and \citet{zhong2024revisiting} revisit which objectives work for autoregressive
+students. Generalized KD (GKD) \citep{agarwal2024onpolicy} trains on sequences sampled from the
+student, so the teacher provides targets on the states the student actually visits; this addresses
+the mismatch between training on teacher text and generating from the student.
+
+\paragraph{Distilling reasoning.}
+Chain-of-thought prompting \citep{wei2022chain} makes large models write intermediate steps.
+\citet{ho2023large} and \citet{magister2023teaching} show that fine-tuning small models on CoT
+rationales generated by a large teacher transfers part of its reasoning ability, and that several
+diverse rationales per question help. Majority voting over sampled solutions (self-consistency)
+\citep{wang2023selfconsistency} is a strong test-time complement. GSM8K \citep{cobbe2021training} is
+the standard benchmark for this setting.
+
+\section{Method}
+
+\subsection{Models, data and protocol}
+\label{sec:protocol}
+
+\paragraph{Models.} The teacher is Qwen2.5-7B-Instruct and the student Qwen2.5-0.5B-Instruct
+\citep{qwen2025qwen25}. They share a tokenizer (151{,}665 tokens), so token-level KD needs no
+vocabulary alignment; the output layers differ only in padding rows, which are cut off before any
+divergence is computed.
+
+\paragraph{Data splits.} GSM8K \citep{cobbe2021training} has 7{,}473 training and \nTest{} test
+questions. We hold out a fixed random set of 500 training questions as a dev split (seed 1234). It is
+never used for training and is the only data used for model selection. The remaining
+\tdQuestions{} questions are the training set.
+
+\paragraph{Prompt and decoding.} All stages use one zero-shot chat prompt: a system message asking
+for step-by-step calculations and a last line of the form \texttt{\#\#\#\# <number>}, followed by
+the question. Evaluation uses greedy decoding with at most 512 new tokens, a repetition penalty of
+1.0 (Qwen's default generation config sets a penalty above 1, which we override everywhere), and vLLM
+\citep{kwon2023efficient} in bf16.
+
+\paragraph{Answer parsing.} The \emph{strict} metric takes the number after the first
+\texttt{\#\#\#\#} (or inside \texttt{\textbackslash boxed\{\}}) and compares it with the reference
+under exact decimal arithmetic; a completion without such an answer is wrong. The \emph{lenient}
+metric falls back to the last number in the completion. The gap between the two measures how many
+errors are only about format.
+
+\paragraph{Statistics.} For each model we report accuracy with a 95\% Wilson interval. Two models are
+compared on the same questions with a paired bootstrap of the accuracy difference (10{,}000
+resamples) and a two-sided exact McNemar test on the questions where they disagree
+\citep{mcnemar1947note,efron1993introduction}.
+
+\subsection{Stage 0: teacher solutions}
+\label{sec:data}
+
+For each training question the teacher samples solutions at temperature 0.8 and top-$p$ 0.95. A
+solution is kept if it ends with an end-of-turn token, is at most 450 tokens long and its strict
+answer equals the reference; near-duplicates (equal up to case and whitespace) are removed and up to
+four distinct correct solutions are kept at random. Sampling is adaptive: 8 samples are drawn first,
+and 8 more only for questions with fewer than four distinct correct solutions. Because samples are
+i.i.d.\ and the kept subset is random, this gives the same distribution as drawing 16 for every
+question, at about half the cost; \tdSecond{} questions (\tdSecondPct\%) needed the second round.
+If no sample is correct, the GSM8K reference solution (with its calculator annotations removed) is
+used, so the training set is not biased towards easy questions.
+
+The teacher solved \tdTeacher{} of the \tdQuestions{} questions (mean per-sample pass rate
+\tdPass\%; \tdPassOne\% of questions were solved by every sample). The reference solution was used
+for the other \tdGold{}. The final set has \tdSolutions{} solutions, with four solutions for
+\tdFour{} questions.
+
+\subsection{Stage 1: supervised fine-tuning (black-box KD)}
+\label{sec:sftmethod}
+
+The student is fine-tuned on (question, teacher solution) pairs with the loss restricted to solution
+tokens. The prompt and the solution are tokenized separately, so the boundary between them is the one
+the model sees at inference, and the end-of-turn token is supervised, so the model learns to stop
+after the answer. Training uses 3 epochs, learning rate $10^{-5}$ with a cosine schedule and 3\%
+warm-up, an effective batch of 64 sequences, a maximum length of 768 tokens, and fp32 master weights
+with bf16 autocast. We train two variants: \textsc{sft-1} uses one solution per question, as in the
+first version of this project, and \textsc{sft-4} uses all kept solutions. The variant with the
+higher dev accuracy is the starting point of Stage~2; this rule was fixed before training.
+
+\subsection{Stage 2: token-level distillation (white-box KD)}
+\label{sec:kdmethod}
+
+Starting from the selected SFT model, the student is trained to match the teacher's full next-token
+distribution, following GKD \citep{agarwal2024onpolicy}. For a prompt $x$ and a completion $y$, the
+loss is the mean over completion positions $t$ of a divergence $D$ between the teacher distribution
+$p_T(\cdot\mid y_{<t},x)$ and the student distribution $p_\theta(\cdot\mid y_{<t},x)$:
+\begin{equation}
+  \mathcal{L}(\theta) = \mathbb{E}_{x}\,\mathbb{E}_{y\sim\pi}
+  \Big[\tfrac{1}{|y|}\textstyle\sum_{t} D\big(p_T(\cdot\mid y_{<t},x),\, p_\theta(\cdot\mid y_{<t},x)\big)\Big],
+\end{equation}
+with the forward KL $D_{\mathrm{FKL}} = \mathrm{KL}(p_T\,\|\,p_\theta)$ or the reverse KL
+$D_{\mathrm{RKL}} = \mathrm{KL}(p_\theta\,\|\,p_T)$, both computed over the whole vocabulary rather
+than a top-$K$ subset. The source $\pi$ of completions defines two variants:
+\begin{itemize}
+  \item \textbf{Offline KD}: $y$ is a stored teacher solution (classic token-level KD), with FKL.
+  \item \textbf{On-policy KD}: $y$ is sampled from the current student at temperature 1 (up to 400
+  tokens), and the teacher scores every token of it, with RKL.
+\end{itemize}
+The teacher runs online in bf16. Each run takes 500 optimizer steps of 32 sequences, learning rate
+$5\cdot10^{-6}$ (20 warm-up steps, cosine decay to 10\%). Dev accuracy is measured every 100 steps
+(and at step 0, i.e.\ the SFT model), and the checkpoint with the best dev accuracy is evaluated on
+the test set.
+
+\subsection{Compute}
+All runs used one NVIDIA RTX PRO 5000 (48\,GB). Teacher sampling took about one hour; \textsc{sft-1}
+and \textsc{sft-4} took 7 and 28 minutes; offline and on-policy KD took \minuteskdoffline{} and
+\minuteskdonpolicy{} minutes per seed. The full pipeline with two seeds took about 6.7 GPU-hours.
+
+\section{Results}
+
+\begin{table}[t]
+\caption{GSM8K test accuracy (\%, $n=\nTest$), zero-shot greedy, all models evaluated with our
+harness. Brackets: 95\% Wilson interval. ``Reported'' is the GSM8K score in the Qwen2.5 report
+\citep{qwen2025qwen25}, measured with a different protocol and not comparable row by row. No-ans.:
+share of outputs without a parsable strict answer.}
+\label{tab:main}
+\centering\small
+\begin{tabular}{@{}lcccrr@{}}
+\toprule
+Model & Reported & Strict & Lenient & No-ans. & Tokens \\
+\midrule
+Qwen2.5-0.5B-Instruct, 0-shot & \repinstructSmall & \instructS{} \ci{\instructSlo}{\instructShi} & \instructL & \instructNoAns & \instructLen \\
+Qwen2.5-0.5B-Instruct, 4-shot & & \instructfewS{} \ci{\instructfewSlo}{\instructfewShi} & \instructfewL & \instructfewNoAns & \instructfewLen \\
+\midrule
+\textsc{sft-1} (1 solution / question) & & \sftoneS{} \ci{\sftoneSlo}{\sftoneShi} & \sftoneL & \sftoneNoAns & \sftoneLen \\
+\textsc{sft-4}, seed 42 & & \sftfourS{} \ci{\sftfourSlo}{\sftfourShi} & \sftfourL & \sftfourNoAns & \sftfourLen \\
+\textsc{sft-4}, seed 43 & & \sftfourBS{} \ci{\sftfourBSlo}{\sftfourBShi} & \sftfourBL & \sftfourBNoAns & \sftfourBLen \\
+\textsc{sft-4} + offline KD (FKL) & & \kdoffS{} \ci{\kdoffSlo}{\kdoffShi} & \kdoffL & \kdoffNoAns & \kdoffLen \\
+\textsc{sft-4} + on-policy KD (RKL), seed 42 & & \kdonS{} \ci{\kdonSlo}{\kdonShi} & \kdonL & \kdonNoAns & \kdonLen \\
+\textsc{sft-4} + on-policy KD (RKL), seed 43 & & \kdonBS{} \ci{\kdonBSlo}{\kdonBShi} & \kdonBL & \kdonBNoAns & \kdonBLen \\
+\midrule
+Teacher: Qwen2.5-7B-Instruct & \repinstructBig & \teacherS{} \ci{\teacherSlo}{\teacherShi} & \teacherL & \teacherNoAns & \teacherLen \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/accuracy.pdf}
+\caption{Strict accuracy with 95\% intervals (bars) and lenient accuracy (orange ticks). The
+off-the-shelf student loses many points to format alone; after SFT the two metrics coincide.}
+\label{fig:accuracy}
+\end{figure}
+
+\begin{table}[t]
+\caption{Paired comparisons on the \nTest{} test questions. $\Delta$: accuracy difference in points
+(new $-$ baseline) with paired-bootstrap 95\% interval; $p$: exact McNemar test; W/L: questions only
+the new / only the baseline model solves.}
+\label{tab:paired}
+\centering\small
+\begin{tabular}{@{}llccrcc@{}}
+\toprule
+& & \multicolumn{3}{c}{Strict} & \multicolumn{2}{c}{Lenient} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Baseline & New & $\Delta$ \scriptsize[95\% CI] & $p$ & W/L & $\Delta$ & $p$ \\
+\midrule
+Instruct & \textsc{sft-1} & $\cInstSftoneDiff$ \ci{$\cInstSftoneLo$}{$\cInstSftoneHi$} & $\cInstSftoneP$ & \cInstSftoneWin/\cInstSftoneLose & $\cInstSftoneLDiff$ & $\cInstSftoneLP$ \\
+Instruct & \textsc{sft-4} (s42) & $\cInstSftfourDiff$ \ci{$\cInstSftfourLo$}{$\cInstSftfourHi$} & $\cInstSftfourP$ & \cInstSftfourWin/\cInstSftfourLose & $\cInstSftfourLDiff$ & $\cInstSftfourLP$ \\
+Instruct & \textsc{sft-4} (s43) & $\cInstSftfourBDiff$ \ci{$\cInstSftfourBLo$}{$\cInstSftfourBHi$} & $\cInstSftfourBP$ & \cInstSftfourBWin/\cInstSftfourBLose & $\cInstSftfourBLDiff$ & $\cInstSftfourBLP$ \\
+\textsc{sft-1} & \textsc{sft-4} (s42) & $\cSftoneSftfourDiff$ \ci{$\cSftoneSftfourLo$}{$\cSftoneSftfourHi$} & $\cSftoneSftfourP$ & \cSftoneSftfourWin/\cSftoneSftfourLose & $\cSftoneSftfourLDiff$ & $\cSftoneSftfourLP$ \\
+\midrule
+\textsc{sft-4} (s42) & offline KD & $\cSftfourKdoffDiff$ \ci{$\cSftfourKdoffLo$}{$\cSftfourKdoffHi$} & $\cSftfourKdoffP$ & \cSftfourKdoffWin/\cSftfourKdoffLose & $\cSftfourKdoffLDiff$ & $\cSftfourKdoffLP$ \\
+\textsc{sft-4} (s42) & on-policy KD (s42) & $\cSftfourKdonDiff$ \ci{$\cSftfourKdonLo$}{$\cSftfourKdonHi$} & $\cSftfourKdonP$ & \cSftfourKdonWin/\cSftfourKdonLose & $\cSftfourKdonLDiff$ & $\cSftfourKdonLP$ \\
+\textsc{sft-4} (s43) & on-policy KD (s43) & $\cSftfourBKdonBDiff$ \ci{$\cSftfourBKdonBLo$}{$\cSftfourBKdonBHi$} & $\cSftfourBKdonBP$ & \cSftfourBKdonBWin/\cSftfourBKdonBLose & $\cSftfourBKdonBLDiff$ & $\cSftfourBKdonBLP$ \\
+offline KD & on-policy KD (s42) & $\cKdoffKdonDiff$ \ci{$\cKdoffKdonLo$}{$\cKdoffKdonHi$} & $\cKdoffKdonP$ & \cKdoffKdonWin/\cKdoffKdonLose & $\cKdoffKdonLDiff$ & $\cKdoffKdonLP$ \\
+\midrule
+\textsc{sft-4} (s42) & \textsc{sft-4} (s43) & $\cSeedSftDiff$ \ci{$\cSeedSftLo$}{$\cSeedSftHi$} & $\cSeedSftP$ & \cSeedSftWin/\cSeedSftLose & $\cSeedSftLDiff$ & $\cSeedSftLP$ \\
+on-policy (s42) & on-policy (s43) & $\cSeedKdDiff$ \ci{$\cSeedKdLo$}{$\cSeedKdHi$} & $\cSeedKdP$ & \cSeedKdWin/\cSeedKdLose & $\cSeedKdLDiff$ & $\cSeedKdLP$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Re-measured baselines}
+\label{sec:baselines}
+
+Table~\ref{tab:main} and Figure~\ref{fig:accuracy} give all results. Under our zero-shot protocol the
+off-the-shelf student scores \instructS\% strict and \instructL\% lenient. The lenient number is close
+to the \repinstructSmall\% in the Qwen2.5 report, which indicates that the harness is sound and that
+the strict gap is about format: \instructNoAnsCount{} of its outputs give no strict answer, and
+\instructNoAnsRight{} of those contain the right number at the end. Few-shot prompting does not help
+(\instructfewS\% with four examples). The teacher scores \teacherS\% (reported: \repinstructBig\%).
+The 85.4\% in Table~4 of the report belongs to the pretrained Qwen2.5-7B base model (4-shot), not
+to the instruction-tuned teacher used here.
+
+The dev split is easier for every model than the test set (the student scores \instructDev\% on dev
+versus \instructS\% on test). Dev questions come from the GSM8K training split, which the Qwen models
+have likely seen during pre-training, so dev accuracy is only used to compare checkpoints, never
+reported as a result.
+
+\subsection{SFT on teacher solutions gives most of the gain}
+\label{sec:sft}
+
+Fine-tuning on verified teacher solutions raises strict accuracy by $\cInstSftfourDiff$ points
+(\textsc{sft-4}, seed 42; $\cInstSftfourBDiff$ for seed 43), with $p<10^{-20}$ for both seeds
+(Table~\ref{tab:paired}). Part of this gain is format: after SFT, outputs almost always end with a
+strict answer (no-answer rate \instructNoAns\% $\to$ \sftfourNoAns\%). The lenient metric, which does
+not reward format, still improves by $\cInstSftfourLDiff$ points ($p=\cInstSftfourLP$), so the student
+also solves more problems. Averaged over two seeds, \textsc{sft-4} closes \gapClosedS\% of the gap to
+the teacher on the strict metric and \gapClosedL\% on the lenient one. The two seeds differ by only
+$\cSeedSftDiff$ points ($p=\cSeedSftP$).
+
+\subsection{More distinct solutions per question help}
+\label{sec:nsol}
+
+Training on up to four distinct correct solutions per question instead of one improves accuracy by
+$\cSftoneSftfourDiff$ points ($p=\cSftoneSftfourP$), and \textsc{sft-4} also had the higher dev
+accuracy (\sftfourDev\% versus \sftoneDev\%), so it was selected for Stage~2. This agrees with
+\citet{ho2023large}. With a fixed number of epochs, however, \textsc{sft-4} also sees about four times
+as many training tokens, so this comparison does not separate solution diversity from training
+length.
+
+\subsection{Offline logit distillation adds nothing}
+\label{sec:offline}
+
+Matching the teacher's full distribution on teacher-written solutions leaves test accuracy unchanged
+($\cSftfourKdoffDiff$ points, $p=\cSftfourKdoffP$; \cSftfourKdoffWin{} questions gained and
+\cSftfourKdoffLose{} lost). A likely reason is that on text it sampled itself the teacher is confident
+in the token that was written, so its soft targets add little to the hard labels the SFT model was
+already trained on; we did not measure teacher entropy directly. The KD loss is low throughout (0.08 nats per token at the first step, 0.03 at
+the last) and dev accuracy does not move beyond noise (Figure~\ref{fig:dev}).
+
+\subsection{On-policy distillation is not reliably better than SFT}
+\label{sec:onpolicy}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/dev_curves.pdf}
+  \caption{Dev accuracy during Stage~2 (step 0 is the SFT model). All curves stay within
+  \devCurveMin--\devCurveMax\%; a single accuracy on the 500 dev questions has a 95\% interval of
+  about $\pm\devNoise$ points.}
+  \label{fig:dev}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/teacher_split.pdf}
+  \caption{Student test accuracy on questions the teacher answers correctly and incorrectly
+  (strict, greedy). Distillation helps only where the teacher is right.}
+  \label{fig:split}
+\end{minipage}
+\end{figure}
+
+With seed 42, on-policy KD improves on its SFT starting point by $\cSftfourKdonDiff$ points
+($p=\cSftfourKdonP$) and on offline KD by $\cKdoffKdonDiff$ ($p=\cKdoffKdonP$). With seed 43 the same
+procedure gives $\cSftfourBKdonBDiff$ points ($p=\cSftfourBKdonBP$), and the two on-policy runs differ
+from each other by $\cSeedKdDiff$ points ($p=\cSeedKdP$): the seed-to-seed variation is as large as
+the effect. The two-seed means are \kdonMeanS\% for on-policy KD and \sftfourMeanS\% for SFT. We
+therefore do not claim a gain from on-policy KD.
+
+The training signal itself behaves as expected: the accuracy of the student's own samples rises from
+\genAccFirstA\% to \genAccLastA\% over training for seed 42 (\genAccFirstB\% to \genAccLastB\% for
+seed 43). The dev curves in Figure~\ref{fig:dev}, however, are flat within noise, and the
+checkpoint is the best of six noisy dev evaluations, which favours lucky checkpoints. A larger
+training budget (500 steps of 32 sequences is 16k sequences, a fifth of what SFT sees) and more seeds
+are needed to settle the question.
+
+\subsection{Where the gain comes from}
+\label{sec:where}
+
+Figure~\ref{fig:split} splits the test set by whether the teacher answers correctly. On the
+\nTeacherRight{} questions the teacher solves, the student goes from \instructOnTR\% to
+\sftfourMeanOnTR\% after SFT and \kdonMeanOnTR\% after on-policy KD (two-seed means). On the
+\nTeacherWrong{} questions the teacher gets wrong, it stays at \instructOnTW\%, \sftfourMeanOnTW\% and
+\kdonMeanOnTW\%. Distillation transfers what the teacher can do and nothing beyond it, so a stronger
+teacher, or verified solutions from other sources, is the most direct way to raise the ceiling.
+
+\subsection{Test-time sampling}
+Sampling eight solutions at temperature 0.7 from the on-policy KD model (seed 42) and taking the
+majority answer \citep{wang2023selfconsistency} gives \majEight\% strict accuracy, compared with
+\sampleOne\% for a single sample; at least one of the eight samples is correct for \passEight\% of the
+questions. This is a cheap way to trade inference compute for accuracy; we did not measure it for
+the other models, so it is not part of the comparison above.
+
+\section{Discussion}
+
+\paragraph{What transfers.} In this setting the useful knowledge reaches the student through the
+teacher's solutions, not through its token probabilities. SFT on a few diverse, verified solutions
+per question accounts for essentially all of the significant improvement, both in format and in
+problem solving. Offline full-vocabulary KD on the same text is redundant with SFT, and on-policy KD,
+which is the better-motivated white-box method, did not give a gain that survives a second seed.
+
+\paragraph{Why a controlled protocol matters.} Comparing a distilled model with the scores in the
+Qwen2.5 report would suggest a different story: the student's reported \repinstructSmall\% lies
+between our strict (\instructS\%) and lenient (\instructL\%) measurements, so the apparent gain
+depends on which number is used. Our earlier description of this project also attributed the
+base-model score (85.4\%) to the instruction-tuned teacher. Measuring every model with the same
+harness, choosing on a dev split and testing paired differences removes these ambiguities.
+
+\paragraph{Limitations.}
+(i) The \textsc{sft-1} versus \textsc{sft-4} comparison confounds solution diversity with training
+length, and the offline versus on-policy comparison confounds the source of the text with the
+divergence (FKL versus RKL). (ii) Only two seeds were run, and only for \textsc{sft-4} and on-policy
+KD. (iii) Checkpoints are selected on a 500-question dev split that is probably contaminated by
+pre-training and is small (a single dev accuracy has a 95\% interval of about $\pm\devNoise$
+points), so the selected checkpoint is partly chosen by noise.
+(iv) We evaluate one benchmark and final-answer accuracy only, not the faithfulness of the reasoning.
+(v) The reported Qwen2.5 numbers come from a protocol that the report does not fully specify for the
+instruction-tuned models; we cite them for orientation only.
+
+\paragraph{Future work.} Equal-compute ablations (same number of training tokens for one and four
+solutions; FKL and RKL for both offline and on-policy KD), longer on-policy runs with at least three
+seeds, a stronger or math-specialised teacher, and evaluation on MATH and out-of-distribution word
+problems.
+
+\section{Conclusion}
+
+Distilling Qwen2.5-7B-Instruct into Qwen2.5-0.5B-Instruct by fine-tuning on verified teacher
+solutions raises GSM8K accuracy from \instructS\% to \sftfourMeanS\% (strict, mean of two seeds) and
+from \instructL\% to \sftfourMeanL\% (lenient), with a paired $p<10^{-6}$ on both metrics. Four
+distinct solutions per question beat one. Token-level distillation does not add a reliable gain on
+top: offline KD changes nothing and on-policy KD helps for one seed only. The student improves only
+on problems the teacher can solve. All code, per-question predictions and the scripts that produce
+every number in this report are released with the project.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Reproducibility}
+
+\paragraph{System prompt.} \emph{``You are a careful math tutor. Solve the problem step by step,
+writing every calculation explicitly. On the last line, write the final answer as: \#\#\#\#
+<number>''}, followed by the question as the user turn in the Qwen2.5 chat template. The 4-shot
+baseline adds four GSM8K training questions with solutions in the same format.
+
+\paragraph{Hyper-parameters.} Table~\ref{tab:hparams}. The SFT micro-batch is 8 with 8
+accumulation steps, which is the same update as 16 with 4, because the loss is averaged over all
+tokens of the accumulated batch.
+
+\begin{table}[h]
+\caption{Training hyper-parameters.}
+\label{tab:hparams}
+\centering\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Stage 1 (SFT) & Stage 2 (KD) \\
+\midrule
+Initialisation & Qwen2.5-0.5B-Instruct & \textsc{sft-4} \\
+Optimizer & AdamW, weight decay 0 & AdamW, $\beta=(0.9,0.95)$, weight decay 0 \\
+Learning rate & $10^{-5}$, cosine, 3\% warm-up & $5\cdot10^{-6}$, 20 warm-up steps, cosine to 10\% \\
+Batch & 64 sequences & 32 sequences \\
+Length & 3 epochs, max.\ 768 tokens & 500 steps, max.\ 1024 tokens \\
+Precision & fp32 weights, bf16 autocast & student fp32 + bf16 autocast, teacher bf16 \\
+Divergence & -- & FKL (offline), RKL (on-policy), full vocabulary, $T=1$ \\
+Student sampling & -- & temperature 1, top-$p$ 1, max.\ 400 tokens \\
+Gradient clipping & -- & 1.0 \\
+Selection & by dev accuracy (\textsc{sft-1} vs.\ \textsc{sft-4}) & best dev accuracy over steps 0, 100, \dots, 500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Code and artefacts.} \texttt{kd/} contains the pipeline, \texttt{scripts/run\_all.sh}
+runs it end to end, \texttt{experiments/gsm8k\_v2/} holds the per-question predictions, summaries and
+training logs of every run, and \texttt{paper/analysis.py} recomputes every number and figure in this
+report from them.
+
+\end{document}

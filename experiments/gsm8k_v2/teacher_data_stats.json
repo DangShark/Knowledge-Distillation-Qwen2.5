@@ -1,0 +1,19 @@
+{
+  "questions": 6973,
+  "with_teacher_solution": 6828,
+  "gold_fallback": 145,
+  "solutions": 27086,
+  "solutions_per_question": {
+    "1": 217,
+    "2": 51,
+    "3": 53,
+    "4": 6652
+  },
+  "samples_drawn": {
+    "8": 6479,
+    "16": 494
+  },
+  "mean_teacher_pass_rate": 0.9324,
+  "share_pass_rate_1": 0.8305,
+  "share_pass_rate_0": 0.0151
+}
