@@ -1,0 +1,2 @@
+# shell scripts run on Linux GPU servers: always LF
+*.sh text eol=lf
