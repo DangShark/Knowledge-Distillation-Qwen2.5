@@ -71,8 +71,11 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=float, default=3)
     ap.add_argument("--lr", type=float, default=1e-5)
-    ap.add_argument("--batch_size", type=int, default=16)
-    ap.add_argument("--grad_accum", type=int, default=4)
+    # effective batch 64. Micro-batch 8: 16 x 768 tokens of 152k-vocab logits does not fit in
+    # 48 GB. Trainer averages the loss over all tokens of the accumulated batch, so 8 x 8 is the
+    # same update as 16 x 4.
+    ap.add_argument("--batch_size", type=int, default=8)
+    ap.add_argument("--grad_accum", type=int, default=8)
     ap.add_argument("--max_len", type=int, default=768)
     ap.add_argument("--warmup_ratio", type=float, default=0.03)
     ap.add_argument("--weight_decay", type=float, default=0.0)

@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--backend", default="auto", choices=["auto", "vllm", "hf"])
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--limit", type=int, default=None, help="debug: first N questions only")
+    ap.add_argument("--max_num_seqs", type=int, default=None,
+                    help="vLLM concurrent sequences (default: vLLM's, 256 on GPUs < 70 GB)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True, help="output prefix; writes <out>.jsonl and <out>.summary.json")
     args = ap.parse_args()
@@ -49,7 +51,8 @@ def main():
     if args.limit:
         rows = rows[: args.limit]
 
-    gen = Generator(args.model, backend=args.backend, batch_size=args.batch_size, seed=args.seed)
+    gen = Generator(args.model, backend=args.backend, batch_size=args.batch_size, seed=args.seed,
+                    max_num_seqs=args.max_num_seqs)
     prompts = [render_prompt(gen.tok, r["question"], args.n_shot) for r in rows]
     greedy = args.num_samples == 1
     outs = gen.generate(

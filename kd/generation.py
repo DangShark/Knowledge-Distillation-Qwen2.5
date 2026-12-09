@@ -51,6 +51,7 @@ class Generator:
         gpu_memory_utilization: float = 0.85,
         max_model_len: int = 4096,
         seed: int = 0,
+        max_num_seqs: Optional[int] = None,
     ):
         from transformers import AutoTokenizer
 
@@ -64,6 +65,10 @@ class Generator:
             kw = {}
             if load_in_4bit:
                 kw["quantization"] = "bitsandbytes"
+            # vLLM caps concurrent sequences at 256 on GPUs under 70 GB (1024 above). For
+            # 16 samples x 512 questions that leaves most of the KV cache unused.
+            if max_num_seqs:
+                kw["max_num_seqs"] = max_num_seqs
             self.llm = LLM(
                 model=model_path,
                 dtype="bfloat16" if str(pick_dtype()).endswith("bfloat16") else "float16",
